@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>Bürorechner</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>Bürorechner</h1>
+    <p class="subtitle">Büroanteil pro Monat im Blick behalten</p>
+  </header>
+
+  <main>
+    <section id="tab-tag" class="tab" hidden>
+      <h2>Tageserfassung</h2>
+      <form id="entry-form" novalidate>
+        <div class="field">
+          <label for="entry-date">Datum</label>
+          <input type="date" id="entry-date" required>
+        </div>
+
+        <div class="field">
+          <label for="entry-photo">Zeitkonto scannen oder fotografieren</label>
+          <input type="file" id="entry-photo" accept="image/*" capture="environment">
+          <div id="photo-preview" class="photo-preview" hidden>
+            <img id="photo-img" alt="Zeitkonto-Foto">
+            <button type="button" id="photo-remove" class="btn-small danger">Foto löschen</button>
+          </div>
+          <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert.</p>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="entry-buero">Geplante Büro-Stunden</label>
+            <input type="number" id="entry-buero" min="0" max="24" step="0.25" inputmode="decimal" placeholder="z. B. 8" required>
+          </div>
+          <div class="field">
+            <label for="entry-mobil">Geplante Mobile-Stunden</label>
+            <input type="number" id="entry-mobil" min="0" max="24" step="0.25" inputmode="decimal" placeholder="z. B. 0" required>
+          </div>
+        </div>
+
+        <p id="daily-info" class="hint" aria-live="polite"></p>
+
+        <button type="submit" class="btn-primary" id="entry-submit">Eintrag speichern</button>
+        <button type="button" id="entry-cancel" class="btn-secondary" hidden>Bearbeiten abbrechen</button>
+      </form>
+    </section>
+
+    <section id="tab-monat" class="tab" hidden>
+      <h2>Monatsübersicht</h2>
+      <div class="month-nav">
+        <button type="button" id="month-prev" class="btn-small" aria-label="Vorheriger Monat">◀</button>
+        <span id="month-label" class="month-label"></span>
+        <button type="button" id="month-next" class="btn-small" aria-label="Nächster Monat">▶</button>
+      </div>
+
+      <div id="month-result" class="result-card" aria-live="polite">
+        <div class="result-percent" id="month-percent">–</div>
+        <div class="result-text" id="month-verdict">Noch keine Einträge</div>
+        <div class="result-detail" id="month-detail"></div>
+        <div class="meter"><div class="meter-fill" id="meter-fill"></div><div class="meter-limit" id="meter-limit"></div></div>
+      </div>
+
+      <div id="month-summary" class="summary"></div>
+
+      <h3>Einträge</h3>
+      <ul id="day-list" class="day-list"></ul>
+    </section>
+
+    <section id="tab-einstellungen" class="tab" hidden>
+      <h2>Einstellungen</h2>
+      <form id="settings-form" novalidate>
+        <div class="field">
+          <label for="set-wochenstunden">Stunden pro Woche</label>
+          <input type="number" id="set-wochenstunden" min="1" max="80" step="0.5" inputmode="decimal" required>
+        </div>
+        <div class="field">
+          <label for="set-arbeitstage">Arbeitstage pro Woche</label>
+          <input type="number" id="set-arbeitstage" min="1" max="7" step="1" inputmode="numeric" required>
+        </div>
+        <div class="field">
+          <label for="set-vertrag">Büro-Prozente laut Vertrag (%)</label>
+          <input type="number" id="set-vertrag" min="0" max="100" step="1" inputmode="numeric" required>
+          <p class="hint">Referenzwert zur vertraglichen Vereinbarung.</p>
+        </div>
+        <div class="field">
+          <label for="set-grenze">Grenze für Grün/Rot (%)</label>
+          <input type="number" id="set-grenze" min="0" max="100" step="1" inputmode="numeric" required>
+          <p class="hint">Ab diesem Büroanteil zeigt die App grün (darunter rot), z. B. 20 %.</p>
+        </div>
+        <button type="submit" class="btn-primary">Einstellungen speichern</button>
+        <p id="settings-saved" class="hint success" aria-live="polite"></p>
+      </form>
+
+      <h3>Daten zurücksetzen</h3>
+      <button type="button" id="data-reset" class="btn-small danger">Alle Einträge löschen</button>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button type="button" data-tab="tag" class="tabbtn active">Tag</button>
+    <button type="button" data-tab="monat" class="tabbtn">Monat</button>
+    <button type="button" data-tab="einstellungen" class="tabbtn">Einstellungen</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -32,9 +32,13 @@
           <input type="file" id="entry-photo" accept="image/*" capture="environment">
           <div id="photo-preview" class="photo-preview" hidden>
             <img id="photo-img" alt="Zeitkonto-Foto">
-            <button type="button" id="photo-remove" class="btn-small danger">Foto löschen</button>
+            <div class="photo-actions">
+              <button type="button" id="ocr-retry" class="btn-small">Erneut auswerten</button>
+              <button type="button" id="photo-remove" class="btn-small danger">Foto löschen</button>
+            </div>
           </div>
-          <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert.</p>
+          <p id="ocr-status" class="hint" aria-live="polite" hidden></p>
+          <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert. Tipp: Ein Screenshot statt eines Fotos liefert die besten Erkennungsergebnisse.</p>
         </div>
 
         <div class="field-row">
@@ -112,6 +116,7 @@
     <button type="button" data-tab="einstellungen" class="tabbtn">Einstellungen</button>
   </nav>
 
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -132,6 +132,9 @@ input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
   margin-bottom: 8px;
 }
 
+.photo-actions { display: flex; gap: 8px; }
+.photo-actions .btn-small { flex: 1; }
+
 .month-nav {
   display: flex;
   align-items: center;

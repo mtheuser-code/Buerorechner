@@ -372,7 +372,10 @@ const els = {
   tabs: document.querySelectorAll('.tab'),
   tabButtons: document.querySelectorAll('.tabbtn'),
   entryDate: document.getElementById('entry-date'),
-  entryPhoto: document.getElementById('entry-photo'),
+  btnCamera: document.getElementById('btn-camera'),
+  btnFile: document.getElementById('btn-file'),
+  photoCamera: document.getElementById('photo-camera'),
+  photoFile: document.getElementById('photo-file'),
   ocrStatus: document.getElementById('ocr-status'),
   ocrRetry: document.getElementById('ocr-retry'),
   photoPreview: document.getElementById('photo-preview'),
@@ -413,6 +416,13 @@ const els = {
   dataReset: document.getElementById('data-reset')
 };
 
+/* Fehlt ein Element (z. B. bei gemischten Caches), stirbt die App nicht komplett */
+function on(el, event, handler) {
+  if (el && typeof el.addEventListener === 'function') {
+    el.addEventListener(event, handler);
+  }
+}
+
 let settings = settingsLoad();
 let entries = entriesLoad();
 let viewingMonth = monthKey(todayISO());
@@ -428,7 +438,7 @@ function switchTab(name) {
 }
 
 els.tabButtons.forEach((btn) => {
-  btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  on(btn, 'click', () => switchTab(btn.dataset.tab));
 });
 
 /* ---------- UI: Zeitkonto-Stand (Basis) ---------- */
@@ -460,11 +470,11 @@ function renderBasisInfo() {
   els.basisInfo.className = 'hint success';
 }
 
-els.entryNetto.addEventListener('input', () => { renderBasisInfo(); renderPrognose(); });
-els.entryBueroPct.addEventListener('input', () => { renderBasisInfo(); renderPrognose(); });
-els.entryMobilPct.addEventListener('input', () => { renderBasisInfo(); renderPrognose(); });
+on(els.entryNetto, 'input', () => { renderBasisInfo(); renderPrognose(); });
+on(els.entryBueroPct, 'input', () => { renderBasisInfo(); renderPrognose(); });
+on(els.entryMobilPct, 'input', () => { renderBasisInfo(); renderPrognose(); });
 
-els.basisSave.addEventListener('click', () => {
+on(els.basisSave, 'click', () => {
   const date = els.entryDate.value;
   const basis = basisForm();
   if (!date) {
@@ -513,10 +523,10 @@ function updateDailyInfo() {
   }
 }
 
-els.planBuero.addEventListener('input', () => { updateDailyInfo(); renderPrognose(); });
-els.planMobil.addEventListener('input', () => { updateDailyInfo(); renderPrognose(); });
+on(els.planBuero, 'input', () => { updateDailyInfo(); renderPrognose(); });
+on(els.planMobil, 'input', () => { updateDailyInfo(); renderPrognose(); });
 
-els.planSave.addEventListener('click', () => {
+on(els.planSave, 'click', () => {
   const date = els.entryDate.value;
   const buero = parseNumber(els.planBuero.value);
   const mobil = parseNumber(els.planMobil.value);
@@ -645,16 +655,21 @@ async function onDateChange() {
   renderPrognose();
 }
 
-els.entryDate.addEventListener('change', onDateChange);
+on(els.entryDate, 'change', onDateChange);
 
 /* Vor dem Öffnen der Auswahl zurücksetzen, damit dieselbe Datei
    erneut gewählt werden kann und das change-Event zuverlässig feuert */
-els.entryPhoto.addEventListener('click', () => {
-  els.entryPhoto.value = '';
-});
+function openPhotoPicker(input) {
+  if (!input) return;
+  input.value = '';
+  input.click();
+}
 
-els.entryPhoto.addEventListener('change', async () => {
-  const file = els.entryPhoto.files && els.entryPhoto.files[0];
+on(els.btnCamera, 'click', () => openPhotoPicker(els.photoCamera));
+on(els.btnFile, 'click', () => openPhotoPicker(els.photoFile));
+
+async function handlePhotoInput(input) {
+  const file = input && input.files && input.files[0];
   if (!file) return;
   try {
     selectedPhotoBlob = await compressImage(file);
@@ -664,12 +679,15 @@ els.entryPhoto.addEventListener('change', async () => {
   } catch {
     setOcrStatus('Foto konnte nicht verarbeitet werden.', true);
   }
-  els.entryPhoto.value = '';
-});
+  input.value = '';
+}
 
-els.ocrRetry.addEventListener('click', () => recognizePhoto(selectedPhotoBlob));
+on(els.photoCamera, 'change', function () { handlePhotoInput(this); });
+on(els.photoFile, 'change', function () { handlePhotoInput(this); });
 
-els.photoRemove.addEventListener('click', async () => {
+on(els.ocrRetry, 'click', () => recognizePhoto(selectedPhotoBlob));
+
+on(els.photoRemove, 'click', async () => {
   const date = els.entryDate.value;
   if (date) await photoDelete(date).catch(() => {});
   selectedPhotoBlob = null;
@@ -686,8 +704,8 @@ function shiftMonth(delta) {
   renderMonth();
 }
 
-els.monthPrev.addEventListener('click', () => shiftMonth(-1));
-els.monthNext.addEventListener('click', () => shiftMonth(1));
+on(els.monthPrev, 'click', () => shiftMonth(-1));
+on(els.monthNext, 'click', () => shiftMonth(1));
 
 function monthDetailText(state) {
   const parts = [];
@@ -808,7 +826,7 @@ function fillSettingsForm() {
   els.setGrenze.value = settings.grenzeProzent;
 }
 
-els.settingsForm.addEventListener('submit', (event) => {
+on(els.settingsForm, 'submit', (event) => {
   event.preventDefault();
   const wochenstunden = parseNumber(els.setWochenstunden.value);
   const arbeitstage = parseNumber(els.setArbeitstage.value);
@@ -832,7 +850,7 @@ els.settingsForm.addEventListener('submit', (event) => {
   renderMonth();
 });
 
-els.dataReset.addEventListener('click', () => {
+on(els.dataReset, 'click', () => {
   if (!confirm('Wirklich alle Einträge löschen?')) return;
   entries = {};
   entriesSave(entries);

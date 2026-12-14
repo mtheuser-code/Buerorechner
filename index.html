@@ -28,17 +28,22 @@
 
       <h3>Zeitkonto auslesen <span class="optional">(Stand: bereits gearbeitet)</span></h3>
       <div class="field">
-        <label for="entry-photo">Foto oder Screenshot des Zeitkontos auswählen</label>
-        <input type="file" id="entry-photo" accept="image/*">
+        <label>Zeitkonto erfassen – Foto machen oder Screenshot auswählen</label>
+        <div class="photo-actions">
+          <button type="button" id="btn-camera" class="btn-photo">📷 Foto aufnehmen</button>
+          <button type="button" id="btn-file" class="btn-photo">🖼️ Screenshot wählen</button>
+        </div>
+        <input type="file" id="photo-camera" accept="image/*" capture="environment" hidden>
+        <input type="file" id="photo-file" accept="image/*" hidden>
         <div id="photo-preview" class="photo-preview" hidden>
           <img id="photo-img" alt="Zeitkonto-Foto">
           <div class="photo-actions">
-            <button type="button" id="ocr-retry" class="btn-small">Erneut auswerten</button>
+            <button type="button" id="ocr-retry" class="btn-small">🔄 Erneut auswerten</button>
             <button type="button" id="photo-remove" class="btn-small danger">Foto löschen</button>
           </div>
         </div>
         <p id="ocr-status" class="hint" aria-live="polite" hidden></p>
-        <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert. Tipp: Ein Screenshot liefert die besten Ergebnisse.</p>
+        <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert und automatisch ausgelesen. Tipp: Ein Screenshot liefert die besten Ergebnisse.</p>
       </div>
 
       <div class="field">

@@ -5,12 +5,12 @@ die vertraglich eine bestimmte Quote an Bürotagen bzw. Büro-Stunden einhalten 
 
 ## Funktionen
 
-- **Tageserfassung (Tab „Tag“):** Morgens das Zeitkonto scannen oder fotografieren
-  (Kamerazugriff auf dem Handy) und die geplanten Büro- und Mobile-Stunden für den Tag eintragen.
-  Die Stunden werden **automatisch aus dem Foto erkannt** (OCR direkt im Browser):
-  Netto-Arbeitszeit, mobiles Arbeiten und „restliche gearbeitete Zeit“ (= Büro) werden
-  vorausgefüllt und müssen nur noch geprüft werden. Ein Screenshot statt eines Abfotos
-  liefert die besten Ergebnisse.
+- **Tageserfassung (Tab „Tag“):** Foto oder Screenshot des Zeitkontos auswählen (Kamera
+  oder Galerie). Die relevanten Werte werden **automatisch per OCR** erkannt und in
+  separate Felder eingetragen: **Zeitguthaben/Netto-Arbeitszeit** (akzeptiert auch
+  `h:mm:ss`-Schreibweise), **Büro-Anteil (%)** und **Mobile-Anteil (%)**. Daraus werden
+  die Büro- und Mobile-Stunden berechnet – alle Felder sind jederzeit von Hand
+  änderbar, direkte Stunden-Eingabe ist ebenfalls möglich.
   Warnung, wenn die geplanten Stunden über dem Tages-Soll liegen (Wochenstunden ÷ Arbeitstage).
 - **Monatsübersicht (Tab „Monat“):** Summen für Büro, Mobile und Gesamt, der errechnete
   Büroanteil in Prozent und der Vergleich mit der selbst festgelegten Grenze:

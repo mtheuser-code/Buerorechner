@@ -39,6 +39,8 @@ main { padding: 16px; max-width: 560px; margin: 0 auto; }
 h2 { font-size: 1.15rem; margin: 0 0 12px; }
 h3 { font-size: 1rem; margin: 24px 0 8px; }
 
+.optional { font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+
 .tabbar {
   position: fixed;
   bottom: 0;

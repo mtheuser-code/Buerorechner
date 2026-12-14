@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buerorechner-v3';
+const CACHE_NAME = 'buerorechner-v4';
 const ASSETS = [
   './',
   './index.html',

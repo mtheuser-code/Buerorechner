@@ -3,35 +3,43 @@
 Installierbare Web-App (PWA) zur Berechnung des monatlichen Büroanteils – für diejenigen,
 die vertraglich eine bestimmte Quote an Bürotagen bzw. Büro-Stunden einhalten müssen.
 
-## Funktionen
+## So funktioniert es
 
-- **Tageserfassung (Tab „Tag“):** Foto oder Screenshot des Zeitkontos auswählen (Kamera
-  oder Galerie). Die relevanten Werte werden **automatisch per OCR** erkannt und in
-  separate Felder eingetragen: **Zeitguthaben/Netto-Arbeitszeit** (akzeptiert auch
-  `h:mm:ss`-Schreibweise), **Büro-Anteil (%)** und **Mobile-Anteil (%)**. Daraus werden
-  die Büro- und Mobile-Stunden berechnet – alle Felder sind jederzeit von Hand
-  änderbar, direkte Stunden-Eingabe ist ebenfalls möglich.
-  Warnung, wenn die geplanten Stunden über dem Tages-Soll liegen (Wochenstunden ÷ Arbeitstage).
-- **Monatsübersicht (Tab „Monat“):** Summen für Büro, Mobile und Gesamt, der errechnete
-  Büroanteil in Prozent und der Vergleich mit der selbst festgelegten Grenze:
-  **grün = über der Grenze, rot = darunter**. Zusätzlich Anzeige, wie viele Büro-Stunden fehlen.
-  Jeder Eintrag ist einzeln bearbeitbar oder löschbar.
-- **Einstellungen:** Stunden pro Woche, Arbeitstage pro Woche, Büro-Prozente laut Vertrag
-  (Referenzwert) und die Grenze in Prozent, ab der die App grün anzeigt (z. B. 20 %).
+1. **Morgens Zeitkonto auslesen (Tab „Tag“):** Foto oder Screenshot des Zeitkontos
+   aufnehmen. Die App erkennt automatisch (OCR direkt im Browser):
+   - **Zeitguthaben / Netto-Arbeitszeit** (z. B. `030:25:07` oder `30,42`)
+   - **Büro-Anteil bisher (%)**
+   - **Mobile-Anteil bisher (%)**
+   Diese Werte beschreiben, **was im Monat bereits gearbeitet wurde**, und werden als
+   „Zeitkonto-Stand“ gespeichert – natürlich auch von Hand eintragbar.
+2. **Heutige Planung:** Frei eintragen, wie viel Büro und Mobile heute geplant sind.
+3. **Prognose nach heute:** Der Büroanteil wird live neu berechnet –
+   Zeitkonto-Stand + heutige Planung – und **grün (über der Grenze)** bzw.
+   **rot (darunter)** angezeigt.
+4. **Monatsübersicht (Tab „Monat“):** Rechnet mit dem **letzten Zeitkonto-Stand des
+   Monats** plus allen Tagesplanungen danach (oder nur den Planungen, wenn noch kein
+   Stand erfasst wurde) und zeigt den aktuellen Prozentstand mit Grün/Rot-Vergleich zur
+   selbst festgelegten Grenze.
+
+## Einstellungen
+
+Stunden pro Woche, Arbeitstage pro Woche, Büro-Prozente laut Vertrag (Referenzwert) und
+die Grenze in Prozent, ab der die App grün anzeigt (z. B. 20 %).
 
 ## Technik
 
 - Vanilla JS/HTML/CSS, **kein Build-Prozess** und keine Abhängigkeiten.
 - Installierbar als PWA: Web-App-Manifest, Service Worker (Offline-Nutzung),
-  Kamera-Aufnahme über `capture="environment"`.
+  Foto-/Screenshot-Auswahl aus Kamera oder Galerie.
 - OCR über [Tesseract.js](https://github.com/naptha/tesseract.js) (WASM, läuft direkt im
   Browser). Beim ersten Erkennungsvorgang werden die Sprachdaten (~2 MB) einmalig aus dem
   Netz geladen und danach vom Service Worker zwischengespeichert.
 - Daten bleiben **lokal auf dem Gerät**:
   - Einträge und Einstellungen in `localStorage`
   - Zeitkonto-Fotos (komprimiert, JPEG) in IndexedDB
-- Berechnung: `Büroanteil % = Büro-Stunden ÷ (Büro-Stunden + Mobile-Stunden) × 100`
-  pro Monat.
+- Berechnung:
+  `Büroanteil % = Büro-Stunden ÷ (Büro-Stunden + Mobile-Stunden) × 100`
+  mit `Büro-Stunden = Zeitkonto-Stand (Büro) + geplante Büro-Stunden` usw.
 
 ## Nutzung
 
@@ -44,3 +52,4 @@ python3 -m http.server 8000
 Danach im Browser (am besten auf dem Handy) `http://<host>:8000` öffnen und über die
 Funktion „Zum Startbildschirm hinzufügen“ installieren. HTTPS ist Voraussetzung für die
 Installation als App und den Kamerazugriff; `localhost` funktioniert ebenfalls.
+Alternativ läuft die App auch direkt über GitHub Pages.

@@ -7,6 +7,10 @@ die vertraglich eine bestimmte Quote an Bürotagen bzw. Büro-Stunden einhalten 
 
 - **Tageserfassung (Tab „Tag“):** Morgens das Zeitkonto scannen oder fotografieren
   (Kamerazugriff auf dem Handy) und die geplanten Büro- und Mobile-Stunden für den Tag eintragen.
+  Die Stunden werden **automatisch aus dem Foto erkannt** (OCR direkt im Browser):
+  Netto-Arbeitszeit, mobiles Arbeiten und „restliche gearbeitete Zeit“ (= Büro) werden
+  vorausgefüllt und müssen nur noch geprüft werden. Ein Screenshot statt eines Abfotos
+  liefert die besten Ergebnisse.
   Warnung, wenn die geplanten Stunden über dem Tages-Soll liegen (Wochenstunden ÷ Arbeitstage).
 - **Monatsübersicht (Tab „Monat“):** Summen für Büro, Mobile und Gesamt, der errechnete
   Büroanteil in Prozent und der Vergleich mit der selbst festgelegten Grenze:
@@ -20,6 +24,9 @@ die vertraglich eine bestimmte Quote an Bürotagen bzw. Büro-Stunden einhalten 
 - Vanilla JS/HTML/CSS, **kein Build-Prozess** und keine Abhängigkeiten.
 - Installierbar als PWA: Web-App-Manifest, Service Worker (Offline-Nutzung),
   Kamera-Aufnahme über `capture="environment"`.
+- OCR über [Tesseract.js](https://github.com/naptha/tesseract.js) (WASM, läuft direkt im
+  Browser). Beim ersten Erkennungsvorgang werden die Sprachdaten (~2 MB) einmalig aus dem
+  Netz geladen und danach vom Service Worker zwischengespeichert.
 - Daten bleiben **lokal auf dem Gerät**:
   - Einträge und Einstellungen in `localStorage`
   - Zeitkonto-Fotos (komprimiert, JPEG) in IndexedDB

@@ -144,6 +144,88 @@ async function compressImage(file) {
   });
 }
 
+/* ---------- Zeitkonto-Erkennung (OCR) ---------- */
+
+function timeToHours(h, m, s) {
+  return Number(h) + Number(m) / 60 + Number(s) / 3600;
+}
+
+function findLastTimeAfter(text, keywordPattern) {
+  const re = new RegExp(
+    keywordPattern + '[\\s\\S]{0,80}?(\\d{1,3})[.,;:](\\d{2})[.,;:](\\d{2})(?!\\d)',
+    'gi'
+  );
+  let last = null;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    const hours = timeToHours(match[1], match[2], match[3]);
+    if (Number.isFinite(hours) && hours < 1000) last = hours;
+  }
+  return last === null ? null : Math.round(last * 100) / 100;
+}
+
+function parseZeitkonto(text) {
+  if (!text) return null;
+  const netto = findLastTimeAfter(text, 'Netto\\s*Arbeitszeit');
+  const mobil = findLastTimeAfter(text, 'mobiles?\\s*Arbeiten');
+  const rest = findLastTimeAfter(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
+  if (netto === null && mobil === null && rest === null) return null;
+  let buero = rest;
+  if (buero === null && netto !== null && mobil !== null) {
+    buero = Math.round((netto - mobil) * 100) / 100;
+  }
+  if (buero !== null && buero < 0) buero = null;
+  return { netto, mobil, buero };
+}
+
+async function ocrImage(blob, onProgress) {
+  if (typeof Tesseract === 'undefined') throw new Error('OCR nicht verfügbar');
+  const worker = await Tesseract.createWorker('deu', 1, {
+    logger: (m) => {
+      if (onProgress && typeof m.progress === 'number') onProgress(m);
+    }
+  });
+  try {
+    const { data } = await worker.recognize(blob);
+    return data.text;
+  } finally {
+    await worker.terminate().catch(() => {});
+  }
+}
+
+function setOcrStatus(text, isError) {
+  els.ocrStatus.hidden = !text;
+  els.ocrStatus.textContent = text;
+  els.ocrStatus.className = isError ? 'hint warn' : 'hint';
+}
+
+async function recognizePhoto(blob) {
+  if (!blob) return;
+  setOcrStatus('Foto wird ausgewertet …');
+  try {
+    const text = await ocrImage(blob, (m) => {
+      if (m.status === 'recognizing text') {
+        setOcrStatus(`Foto wird ausgewertet … ${Math.round(m.progress * 100)} %`);
+      }
+    });
+    const parsed = parseZeitkonto(text);
+    if (!parsed) {
+      setOcrStatus('Automatische Erkennung nicht erfolgreich – bitte Stunden manuell eintragen.', true);
+      return;
+    }
+    if (parsed.buero !== null) els.entryBuero.value = parsed.buero;
+    if (parsed.mobil !== null) els.entryMobil.value = parsed.mobil;
+    const parts = [];
+    if (parsed.netto !== null) parts.push(`Netto ${formatHours(parsed.netto)} h`);
+    if (parsed.buero !== null) parts.push(`Büro ${formatHours(parsed.buero)} h`);
+    if (parsed.mobil !== null) parts.push(`Mobile ${formatHours(parsed.mobil)} h`);
+    setOcrStatus(`Erkannt: ${parts.join(' · ')} – bitte prüfen und speichern.`);
+    updateDailyInfo();
+  } catch (error) {
+    setOcrStatus('Automatische Erkennung nicht möglich (offline oder keine Verbindung) – bitte Stunden manuell eintragen.', true);
+  }
+}
+
 /* ---------- UI: Tabs ---------- */
 
 const els = {
@@ -152,6 +234,8 @@ const els = {
   entryForm: document.getElementById('entry-form'),
   entryDate: document.getElementById('entry-date'),
   entryPhoto: document.getElementById('entry-photo'),
+  ocrStatus: document.getElementById('ocr-status'),
+  ocrRetry: document.getElementById('ocr-retry'),
   photoPreview: document.getElementById('photo-preview'),
   photoImg: document.getElementById('photo-img'),
   photoRemove: document.getElementById('photo-remove'),
@@ -222,6 +306,7 @@ function updateDailyInfo() {
 
 async function loadPhotoPreview(date) {
   selectedPhotoBlob = null;
+  setOcrStatus('');
   const blob = await photoGet(date).catch(() => null);
   if (blob) {
     selectedPhotoBlob = blob;
@@ -266,12 +351,14 @@ els.entryPhoto.addEventListener('change', async () => {
     selectedPhotoBlob = await compressImage(file);
     els.photoImg.src = URL.createObjectURL(selectedPhotoBlob);
     els.photoPreview.hidden = false;
+    await recognizePhoto(selectedPhotoBlob);
   } catch {
-    els.dailyInfo.textContent = 'Foto konnte nicht verarbeitet werden.';
-    els.dailyInfo.className = 'hint warn';
+    setOcrStatus('Foto konnte nicht verarbeitet werden.', true);
   }
   els.entryPhoto.value = '';
 });
+
+els.ocrRetry.addEventListener('click', () => recognizePhoto(selectedPhotoBlob));
 
 els.photoRemove.addEventListener('click', async () => {
   const date = els.entryDate.value;

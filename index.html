@@ -28,8 +28,8 @@
         </div>
 
         <div class="field">
-          <label for="entry-photo">Zeitkonto scannen oder fotografieren</label>
-          <input type="file" id="entry-photo" accept="image/*" capture="environment">
+          <label for="entry-photo">Zeitkonto-Foto oder Screenshot auswählen</label>
+          <input type="file" id="entry-photo" accept="image/*">
           <div id="photo-preview" class="photo-preview" hidden>
             <img id="photo-img" alt="Zeitkonto-Foto">
             <div class="photo-actions">
@@ -40,6 +40,23 @@
           <p id="ocr-status" class="hint" aria-live="polite" hidden></p>
           <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert. Tipp: Ein Screenshot statt eines Fotos liefert die besten Erkennungsergebnisse.</p>
         </div>
+
+        <h3>Aus dem Zeitkonto <span class="optional">(optional, wird aus dem Foto erkannt)</span></h3>
+        <div class="field">
+          <label for="entry-netto">Zeitguthaben / Netto-Arbeitszeit (h:mm:ss oder Stunden)</label>
+          <input type="text" id="entry-netto" inputmode="text" placeholder="z. B. 030:25:07 oder 30,42">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="entry-buero-pct">Büro-Anteil (%)</label>
+            <input type="number" id="entry-buero-pct" min="0" max="100" step="0.01" inputmode="decimal" placeholder="z. B. 23,29">
+          </div>
+          <div class="field">
+            <label for="entry-mobil-pct">Mobile-Anteil (%)</label>
+            <input type="number" id="entry-mobil-pct" min="0" max="100" step="0.01" inputmode="decimal" placeholder="z. B. 76,71">
+          </div>
+        </div>
+        <p class="hint">Daraus werden die Stunden unten automatisch berechnet – du kannst die Stunden aber auch direkt selbst eintragen.</p>
 
         <div class="field-row">
           <div class="field">

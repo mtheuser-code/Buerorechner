@@ -20,6 +20,23 @@ function parseNumber(value) {
   return Number(value.replace(',', '.').trim());
 }
 
+function round2(value) {
+  return Math.round(value * 100) / 100;
+}
+
+/* Akzeptiert "030:25:07", "8:30", "7,5" und "7.5" */
+function parseFlexibleHours(value) {
+  if (typeof value !== 'string') return NaN;
+  const t = value.trim();
+  if (t === '') return NaN;
+  const m = t.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (m) {
+    const h = Number(m[1]) + Number(m[2]) / 60 + Number(m[3] || 0) / 3600;
+    return round2(h);
+  }
+  return parseNumber(t);
+}
+
 function formatHours(h) {
   const rounded = Math.round(h * 100) / 100;
   return rounded.toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -164,18 +181,44 @@ function findLastTimeAfter(text, keywordPattern) {
   return last === null ? null : Math.round(last * 100) / 100;
 }
 
+function findLastPercentAfter(text, keywordPattern) {
+  const re = new RegExp(keywordPattern + '[\\s\\S]{0,80}?(\\d{1,3}(?:[.,]\\d{1,2})?)\\s*%', 'gi');
+  let last = null;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    const value = parseNumber(match[1]);
+    if (Number.isFinite(value) && value >= 0 && value <= 100) last = value;
+  }
+  return last;
+}
+
 function parseZeitkonto(text) {
   if (!text) return null;
   const netto = findLastTimeAfter(text, 'Netto\\s*Arbeitszeit');
   const mobil = findLastTimeAfter(text, 'mobiles?\\s*Arbeiten');
   const rest = findLastTimeAfter(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
-  if (netto === null && mobil === null && rest === null) return null;
+  const mobilPct = findLastPercentAfter(text, 'mobiles?\\s*Arbeiten');
+  const bueroPct = findLastPercentAfter(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
+  if (netto === null && mobil === null && rest === null && mobilPct === null && bueroPct === null) return null;
   let buero = rest;
   if (buero === null && netto !== null && mobil !== null) {
-    buero = Math.round((netto - mobil) * 100) / 100;
+    buero = round2(netto - mobil);
   }
   if (buero !== null && buero < 0) buero = null;
-  return { netto, mobil, buero };
+  return { netto, mobil, buero, mobilPct, bueroPct };
+}
+
+function computeHoursFromZeitkonto(netto, bueroPct, mobilPct) {
+  if (!Number.isFinite(netto) || netto <= 0) return null;
+  if (Number.isFinite(bueroPct) && bueroPct >= 0 && bueroPct <= 100) {
+    const buero = netto * bueroPct / 100;
+    return { buero: round2(buero), mobil: round2(netto - buero) };
+  }
+  if (Number.isFinite(mobilPct) && mobilPct >= 0 && mobilPct <= 100) {
+    const mobil = netto * mobilPct / 100;
+    return { buero: round2(netto - mobil), mobil: round2(mobil) };
+  }
+  return null;
 }
 
 async function ocrImage(blob, onProgress) {
@@ -210,15 +253,27 @@ async function recognizePhoto(blob) {
     });
     const parsed = parseZeitkonto(text);
     if (!parsed) {
-      setOcrStatus('Automatische Erkennung nicht erfolgreich – bitte Stunden manuell eintragen.', true);
+      setOcrStatus('Automatische Erkennung nicht erfolgreich – bitte Werte manuell eintragen.', true);
       return;
     }
+    if (parsed.netto !== null) els.entryNetto.value = parsed.netto;
+    if (parsed.bueroPct !== null) els.entryBueroPct.value = parsed.bueroPct;
+    if (parsed.mobilPct !== null) els.entryMobilPct.value = parsed.mobilPct;
+    updateHoursFromZeitkonto();
+    const computed = computeHoursFromZeitkonto(parsed.netto, parsed.bueroPct, parsed.mobilPct);
     if (parsed.buero !== null) els.entryBuero.value = parsed.buero;
     if (parsed.mobil !== null) els.entryMobil.value = parsed.mobil;
+    if (computed) {
+      els.entryBuero.value = computed.buero;
+      els.entryMobil.value = computed.mobil;
+    }
     const parts = [];
     if (parsed.netto !== null) parts.push(`Netto ${formatHours(parsed.netto)} h`);
-    if (parsed.buero !== null) parts.push(`Büro ${formatHours(parsed.buero)} h`);
-    if (parsed.mobil !== null) parts.push(`Mobile ${formatHours(parsed.mobil)} h`);
+    if (parsed.bueroPct !== null) parts.push(`Büro ${parsed.bueroPct.toLocaleString('de-DE')} %`);
+    if (parsed.mobilPct !== null) parts.push(`Mobile ${parsed.mobilPct.toLocaleString('de-DE')} %`);
+    if (computed) {
+      parts.push(`→ Büro ${formatHours(computed.buero)} h · Mobile ${formatHours(computed.mobil)} h`);
+    }
     setOcrStatus(`Erkannt: ${parts.join(' · ')} – bitte prüfen und speichern.`);
     updateDailyInfo();
   } catch (error) {
@@ -241,6 +296,9 @@ const els = {
   photoRemove: document.getElementById('photo-remove'),
   entryBuero: document.getElementById('entry-buero'),
   entryMobil: document.getElementById('entry-mobil'),
+  entryNetto: document.getElementById('entry-netto'),
+  entryBueroPct: document.getElementById('entry-buero-pct'),
+  entryMobilPct: document.getElementById('entry-mobil-pct'),
   dailyInfo: document.getElementById('daily-info'),
   entrySubmit: document.getElementById('entry-submit'),
   entryCancel: document.getElementById('entry-cancel'),
@@ -281,6 +339,18 @@ els.tabButtons.forEach((btn) => {
 });
 
 /* ---------- UI: Tageserfassung ---------- */
+
+function updateHoursFromZeitkonto() {
+  const netto = parseFlexibleHours(els.entryNetto.value);
+  const bueroPct = parseNumber(els.entryBueroPct.value);
+  const mobilPct = parseNumber(els.entryMobilPct.value);
+  const result = computeHoursFromZeitkonto(netto, bueroPct, mobilPct);
+  if (result) {
+    els.entryBuero.value = result.buero;
+    els.entryMobil.value = result.mobil;
+  }
+  updateDailyInfo();
+}
 
 function updateDailyInfo() {
   const target = dailyTarget(settings);
@@ -331,9 +401,15 @@ async function onDateChange() {
   if (entry) {
     els.entryBuero.value = entry.buero;
     els.entryMobil.value = entry.mobil;
+    els.entryNetto.value = entry.netto ?? '';
+    els.entryBueroPct.value = entry.bueroPct ?? '';
+    els.entryMobilPct.value = entry.mobilPct ?? '';
   } else {
     els.entryBuero.value = '';
     els.entryMobil.value = '';
+    els.entryNetto.value = '';
+    els.entryBueroPct.value = '';
+    els.entryMobilPct.value = '';
   }
   setEditing(date);
   await loadPhotoPreview(date);
@@ -343,6 +419,15 @@ async function onDateChange() {
 els.entryDate.addEventListener('change', onDateChange);
 els.entryBuero.addEventListener('input', updateDailyInfo);
 els.entryMobil.addEventListener('input', updateDailyInfo);
+els.entryNetto.addEventListener('input', updateHoursFromZeitkonto);
+els.entryBueroPct.addEventListener('input', updateHoursFromZeitkonto);
+els.entryMobilPct.addEventListener('input', updateHoursFromZeitkonto);
+
+/* Vor dem Öffnen der Auswahl zurücksetzen, damit dieselbe Datei
+   erneut gewählt werden kann und das change-Event zuverlässig feuert */
+els.entryPhoto.addEventListener('click', () => {
+  els.entryPhoto.value = '';
+});
 
 els.entryPhoto.addEventListener('change', async () => {
   const file = els.entryPhoto.files && els.entryPhoto.files[0];
@@ -390,7 +475,17 @@ els.entryForm.addEventListener('submit', async (event) => {
     els.dailyInfo.className = 'hint warn';
     return;
   }
-  entries[date] = { buero, mobil, updatedAt: new Date().toISOString() };
+  const netto = parseFlexibleHours(els.entryNetto.value);
+  const bueroPct = parseNumber(els.entryBueroPct.value);
+  const mobilPct = parseNumber(els.entryMobilPct.value);
+  entries[date] = {
+    buero,
+    mobil,
+    ...(Number.isFinite(netto) ? { netto } : {}),
+    ...(Number.isFinite(bueroPct) ? { bueroPct } : {}),
+    ...(Number.isFinite(mobilPct) ? { mobilPct } : {}),
+    updatedAt: new Date().toISOString()
+  };
   entriesSave(entries);
   if (selectedPhotoBlob) {
     await photoPut(date, selectedPhotoBlob).catch(() => {});

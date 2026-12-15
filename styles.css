@@ -299,3 +299,13 @@ input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
   border-color: var(--primary);
   font-weight: 600;
 }
+
+.pro-code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.pro-code-row input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}

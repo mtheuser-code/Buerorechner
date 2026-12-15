@@ -22,6 +22,14 @@ die vertraglich eine bestimmte Quote an Bürotagen bzw. Büro-Stunden einhalten 
 Die App hat nur zwei Reiter: **Tag** (Zeitkonto + Planung + Prognose) und
 **Einstellungen**.
 
+## Gratis & Pro
+
+- **Gratis:** Berechnung, Tagesplanung, Prognose, Einstellungen – alles Nötige.
+- **Pro (monatlich kündbares Abo, Zahlung via Stripe):** automatische
+  Zeitkonto-Erkennung per Foto (OCR). Freischalten über „⭐ Pro freischalten“ in den
+  Einstellungen oder per Pro-Code. Der Stripe-Zahlungslink wird in `app.js` unter
+  `PRO_CONFIG.checkoutUrl` hinterlegt.
+
 ## Einstellungen
 
 Stunden pro Woche, Arbeitstage pro Woche, Büro-Prozente laut Vertrag (Referenzwert) und

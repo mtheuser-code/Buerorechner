@@ -120,6 +120,9 @@
   <div id="camera-view" class="camera-view" hidden>
     <video id="camera-video" autoplay playsinline muted></video>
     <div class="camera-actions">
+      <label class="camera-brightness">☀️ Helligkeit
+        <input type="range" id="camera-brightness" min="50" max="150" step="5" value="100">
+      </label>
       <button type="button" id="camera-cancel" class="btn-photo">Abbrechen</button>
       <button type="button" id="camera-shot" class="btn-photo primary">📸 Aufnehmen</button>
     </div>

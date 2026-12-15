@@ -300,13 +300,59 @@ function findLastPercentAfter(text, keywordPattern) {
   return last;
 }
 
+/* Prozentwert in derselben Zeile wie das Schlüsselwort – auch wenn das % -Zeichen
+   von der OCR unterschlagen wurde (Prozentwerte am Zeitkonto haben Dezimalstellen) */
+function findPercentOnLine(line) {
+  const withPct = line.match(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/g);
+  if (withPct && withPct.length) {
+    const last = withPct[withPct.length - 1].match(/(\d{1,3}(?:[.,]\d{1,2})?)/);
+    const v = parseNumber(last[1]);
+    if (Number.isFinite(v) && v >= 0 && v <= 100) return v;
+  }
+  const decimals = line.match(/(?<![\d:])\d{1,2}[.,]\d{1,2}(?![\d:])/g);
+  if (decimals && decimals.length) {
+    const v = parseNumber(decimals[decimals.length - 1]);
+    if (Number.isFinite(v) && v >= 0 && v <= 100) return v;
+  }
+  return null;
+}
+
+function findPercentOnKeywordLine(text, keywordPattern) {
+  const re = new RegExp(keywordPattern, 'i');
+  for (const line of String(text).split(/\n+/)) {
+    if (!re.test(line)) continue;
+    const v = findPercentOnLine(line);
+    if (v !== null) return v;
+  }
+  return null;
+}
+
+/* Letzter Fallback: genau zwei Prozentwerte im Text, die zusammen 100 ergeben
+   → der größere ist „mobiles Arbeiten“ (so baut das Zeitkonto die Zeilen auf) */
+function findTwoPercentsSumming100(text) {
+  const all = [...String(text).matchAll(/(\d{1,3}(?:[.,]\d{1,2})?)\s*%/g)]
+    .map((m) => parseNumber(m[1]))
+    .filter((v) => Number.isFinite(v) && v >= 0 && v <= 100);
+  const distinct = [...new Set(all)];
+  if (distinct.length !== 2) return null;
+  const [a, b] = distinct;
+  if (Math.abs(a + b - 100) >= 1) return null;
+  return { mobilPct: Math.max(a, b), bueroPct: Math.min(a, b) };
+}
+
 function parseZeitkonto(text) {
   if (!text) return null;
   const netto = findLastTimeAfter(text, 'Netto\\s*Arbeitszeit');
   const mobil = findLastTimeAfter(text, 'mobiles?\\s*Arbeiten');
   const rest = findLastTimeAfter(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
-  const mobilPct = findLastPercentAfter(text, 'mobiles?\\s*Arbeiten');
-  const bueroPct = findLastPercentAfter(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
+  let mobilPct = findLastPercentAfter(text, 'mobiles?\\s*Arbeiten');
+  let bueroPct = findLastPercentAfter(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
+  if (mobilPct === null) mobilPct = findPercentOnKeywordLine(text, 'mobiles?\\s*Arbeiten');
+  if (bueroPct === null) bueroPct = findPercentOnKeywordLine(text, 'restliche[ns]?\\s*(?:gearbeitete[ns]?)?\\s*(?:Arbeits)?\\s*Zeit');
+  if (mobilPct === null && bueroPct === null) {
+    const two = findTwoPercentsSumming100(text);
+    if (two) { mobilPct = two.mobilPct; bueroPct = two.bueroPct; }
+  }
   if (netto === null && mobil === null && rest === null && mobilPct === null && bueroPct === null) return null;
   return { netto, mobil, buero: rest, mobilPct, bueroPct };
 }
@@ -375,6 +421,7 @@ const els = {
   cameraVideo: document.getElementById('camera-video'),
   cameraShot: document.getElementById('camera-shot'),
   cameraCancel: document.getElementById('camera-cancel'),
+  cameraBrightness: document.getElementById('camera-brightness'),
   ocrStatus: document.getElementById('ocr-status'),
   ocrRetry: document.getElementById('ocr-retry'),
   photoPreview: document.getElementById('photo-preview'),
@@ -480,7 +527,7 @@ on(els.basisSave, 'click', () => {
   entry.updatedAt = new Date().toISOString();
   entries[date] = entry;
   entriesSave(entries);
-  if (selectedPhotoBlob) photoPut(date, selectedPhotoBlob).catch(() => {});
+  if (selectedPhotoBlob) compressAndStorePhoto(date, selectedPhotoBlob);
   els.basisInfo.textContent = `Zeitkonto-Stand für ${new Date(`${date}T12:00:00`).toLocaleDateString('de-DE')} gespeichert.`;
   els.basisInfo.className = 'hint success';
   updateEntryDelete();
@@ -534,7 +581,7 @@ on(els.planSave, 'click', () => {
   entry.updatedAt = new Date().toISOString();
   entries[date] = entry;
   entriesSave(entries);
-  if (selectedPhotoBlob) photoPut(date, selectedPhotoBlob).catch(() => {});
+  if (selectedPhotoBlob) compressAndStorePhoto(date, selectedPhotoBlob);
   els.dailyInfo.textContent = `Planung für ${new Date(`${date}T12:00:00`).toLocaleDateString('de-DE')} gespeichert.`;
   els.dailyInfo.className = 'hint success';
   updateEntryDelete();
@@ -650,11 +697,60 @@ async function openCamera() {
       video: { facingMode: 'environment', width: { ideal: 1920 } },
       audio: false
     });
+    applyCameraExposureTune(cameraStream);
     els.cameraVideo.srcObject = cameraStream;
     els.cameraView.hidden = false;
+    applyCameraBrightness();
   } catch {
     openPhotoPicker(els.photoCamera); // Kein Kamerazugriff: System-Kamera als Fallback
   }
+}
+
+/* Gegen Überbelichtung: falls das Handy es unterstützt, Belichtungskorrektur
+   leicht nach unten stellen (weisses Papier lässt Kameras sonst zu hell belichten). */
+function applyCameraExposureTune(stream) {
+  try {
+    const track = stream && stream.getVideoTracks && stream.getVideoTracks()[0];
+    if (!track || typeof track.getCapabilities !== 'function') return;
+    const caps = track.getCapabilities() || {};
+    const ec = caps.exposureCompensation;
+    if (ec && Number.isFinite(ec.min) && Number.isFinite(ec.max) && ec.min < 0) {
+      const value = Math.max(ec.min, -1); // ca. 1 Stufe dunkler
+      track.applyConstraints({ advanced: [{ exposureCompensation: value }] }).catch(() => {});
+    }
+  } catch { /* nicht unterstützt – egal */ }
+}
+
+function cameraBrightnessLoad() {
+  const v = Number(localStorage.getItem('buerorechner.cameraBrightness'));
+  return Number.isFinite(v) && v >= 50 && v <= 150 ? v : 100;
+}
+
+function cameraBrightnessSave(value) {
+  try { localStorage.setItem('buerorechner.cameraBrightness', String(value)); } catch { /* egal */ }
+}
+
+/* Helligkeit für Live-Vorschau (CSS) und Aufnahme (Canvas) anwenden */
+function applyCameraBrightness() {
+  const v = cameraBrightnessLoad();
+  if (els.cameraBrightness) els.cameraBrightness.value = String(v);
+  els.cameraVideo.style.filter = v === 100 ? '' : `brightness(${v / 100})`;
+}
+
+function applyBrightnessToCanvas(ctx, width, height) {
+  const v = cameraBrightnessLoad();
+  if (v === 100) return;
+  if (v < 100) {
+    ctx.globalCompositeOperation = 'multiply'; // abdunkeln
+    const g = Math.round(255 * v / 100);
+    ctx.fillStyle = `rgb(${g},${g},${g})`;
+  } else {
+    ctx.globalCompositeOperation = 'lighter'; // aufhellen
+    const g = Math.round(128 * (v - 100) / 50);
+    ctx.fillStyle = `rgb(${g},${g},${g})`;
+  }
+  ctx.fillRect(0, 0, width, height);
+  ctx.globalCompositeOperation = 'source-over';
 }
 
 function closeCamera() {
@@ -676,6 +772,7 @@ async function shootCamera() {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas nicht verfügbar');
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    applyBrightnessToCanvas(ctx, canvas.width, canvas.height);
     closeCamera();
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
     await acceptPhotoBlob(blob);
@@ -688,17 +785,33 @@ async function shootCamera() {
 on(els.btnCamera, 'click', openCamera);
 on(els.cameraShot, 'click', shootCamera);
 on(els.cameraCancel, 'click', closeCamera);
+on(els.cameraBrightness, 'input', () => {
+  const v = Number(els.cameraBrightness.value);
+  if (Number.isFinite(v) && v >= 50 && v <= 150) {
+    cameraBrightnessSave(v);
+    applyCameraBrightness();
+  }
+});
 
 async function handlePhotoInput(input) {
   const file = input && input.files && input.files[0];
   if (!file) return;
   try {
-    const blob = await compressImage(file);
-    await acceptPhotoBlob(blob);
+    // Original-Bild übergeben: Die OCR bekommt die volle Auflösung
+    // (kleine Prozent-Schrift bleibt lesbar). Komprimiert wird erst beim Speichern.
+    await acceptPhotoBlob(file);
   } catch {
     setOcrStatus('Foto konnte nicht verarbeitet werden.', true);
   }
   input.value = '';
+}
+
+/* Für die Ablage in IndexedDB komprimieren (Original bleibt nur für die OCR in der Sitzung) */
+async function compressAndStorePhoto(date, blob) {
+  try {
+    const small = await compressImage(blob);
+    await photoPut(date, small);
+  } catch { /* Foto-Ablage ist optional, Berechnung läuft ohne */ }
 }
 
 on(els.photoCamera, 'change', function () { handlePhotoInput(this); });

@@ -272,8 +272,25 @@ input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 .camera-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
   padding: 16px max(16px, env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom));
+}
+
+.camera-brightness {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 14px;
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.camera-brightness input[type="range"] {
+  flex: 1;
+  accent-color: var(--primary);
 }
 
 .btn-photo.primary {

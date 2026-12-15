@@ -19,7 +19,7 @@
   </header>
 
   <main>
-    <section id="tab-tag" class="tab" hidden>
+    <section id="tab-tag" class="tab">
       <h2>Tageserfassung</h2>
       <div class="field">
         <label for="entry-date">Datum</label>
@@ -28,17 +28,22 @@
 
       <h3>Zeitkonto auslesen <span class="optional">(Stand: bereits gearbeitet)</span></h3>
       <div class="field">
-        <label for="entry-photo">Foto oder Screenshot des Zeitkontos auswählen</label>
-        <input type="file" id="entry-photo" accept="image/*">
+        <label>Zeitkonto erfassen – Foto machen oder Screenshot auswählen</label>
+        <div class="photo-actions">
+          <button type="button" id="btn-camera" class="btn-photo">📷 Foto aufnehmen</button>
+          <button type="button" id="btn-file" class="btn-photo">🖼️ Screenshot wählen</button>
+        </div>
+        <input type="file" id="photo-camera" accept="image/*" capture="environment" hidden>
+        <input type="file" id="photo-file" accept="image/*" hidden>
         <div id="photo-preview" class="photo-preview" hidden>
           <img id="photo-img" alt="Zeitkonto-Foto">
           <div class="photo-actions">
-            <button type="button" id="ocr-retry" class="btn-small">Erneut auswerten</button>
+            <button type="button" id="ocr-retry" class="btn-small">🔄 Erneut auswerten</button>
             <button type="button" id="photo-remove" class="btn-small danger">Foto löschen</button>
           </div>
         </div>
         <p id="ocr-status" class="hint" aria-live="polite" hidden></p>
-        <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert. Tipp: Ein Screenshot liefert die besten Ergebnisse.</p>
+        <p class="hint">Das Foto wird nur lokal auf dem Gerät gespeichert und automatisch ausgelesen. Tipp: Ein Screenshot liefert die besten Ergebnisse.</p>
       </div>
 
       <div class="field">
@@ -71,6 +76,7 @@
       </div>
       <p id="daily-info" class="hint" aria-live="polite"></p>
       <button type="button" id="plan-save" class="btn-primary">Planung speichern</button>
+      <button type="button" id="entry-delete" class="btn-small danger entry-delete" hidden>🗑️ Eintrag für diesen Tag löschen</button>
 
       <h3>Prognose nach heute</h3>
       <div id="prog-card" class="result-card" aria-live="polite">
@@ -79,27 +85,6 @@
         <div class="result-detail" id="prog-detail"></div>
         <div class="meter"><div class="meter-fill" id="prog-fill"></div><div class="meter-limit" id="prog-limit"></div></div>
       </div>
-    </section>
-
-    <section id="tab-monat" class="tab" hidden>
-      <h2>Monatsübersicht</h2>
-      <div class="month-nav">
-        <button type="button" id="month-prev" class="btn-small" aria-label="Vorheriger Monat">◀</button>
-        <span id="month-label" class="month-label"></span>
-        <button type="button" id="month-next" class="btn-small" aria-label="Nächster Monat">▶</button>
-      </div>
-
-      <div id="month-result" class="result-card" aria-live="polite">
-        <div class="result-percent" id="month-percent">–</div>
-        <div class="result-text" id="month-verdict">Noch keine Einträge</div>
-        <div class="result-detail" id="month-detail"></div>
-        <div class="meter"><div class="meter-fill" id="meter-fill"></div><div class="meter-limit" id="meter-limit"></div></div>
-      </div>
-
-      <div id="month-summary" class="summary"></div>
-
-      <h3>Einträge</h3>
-      <ul id="day-list" class="day-list"></ul>
     </section>
 
     <section id="tab-einstellungen" class="tab" hidden>
@@ -132,9 +117,16 @@
     </section>
   </main>
 
+  <div id="camera-view" class="camera-view" hidden>
+    <video id="camera-video" autoplay playsinline muted></video>
+    <div class="camera-actions">
+      <button type="button" id="camera-cancel" class="btn-photo">Abbrechen</button>
+      <button type="button" id="camera-shot" class="btn-photo primary">📸 Aufnehmen</button>
+    </div>
+  </div>
+
   <nav class="tabbar">
     <button type="button" data-tab="tag" class="tabbtn active">Tag</button>
-    <button type="button" data-tab="monat" class="tabbtn">Monat</button>
     <button type="button" data-tab="einstellungen" class="tabbtn">Einstellungen</button>
   </nav>
 

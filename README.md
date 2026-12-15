@@ -5,21 +5,22 @@ die vertraglich eine bestimmte Quote an Bürotagen bzw. Büro-Stunden einhalten 
 
 ## So funktioniert es
 
-1. **Morgens Zeitkonto auslesen (Tab „Tag“):** Foto oder Screenshot des Zeitkontos
-   aufnehmen. Die App erkennt automatisch (OCR direkt im Browser):
+1. **Morgens Zeitkonto auslesen (Tab „Tag“):** Per **„📷 Foto aufnehmen“** (Kamera direkt
+   in der App mit Auslöser) oder per **„🖼️ Screenshot wählen“** (Foto/Screenshot aus der
+   Galerie). Die App erkennt automatisch (OCR direkt im Browser):
    - **Zeitguthaben / Netto-Arbeitszeit** (z. B. `030:25:07` oder `30,42`)
    - **Büro-Anteil bisher (%)**
    - **Mobile-Anteil bisher (%)**
    Diese Werte beschreiben, **was im Monat bereits gearbeitet wurde**, und werden als
-   „Zeitkonto-Stand“ gespeichert – natürlich auch von Hand eintragbar.
+   „Zeitkonto-Stand“ gespeichert – natürlich auch von Hand eintragbar. Pro Tag kann ein
+   Eintrag mit Foto gespeichert und später wieder gelöscht werden.
 2. **Heutige Planung:** Frei eintragen, wie viel Büro und Mobile heute geplant sind.
 3. **Prognose nach heute:** Der Büroanteil wird live neu berechnet –
-   Zeitkonto-Stand + heutige Planung – und **grün (über der Grenze)** bzw.
+   letzter Zeitkonto-Stand + alle Planungen danach – und **grün (über der Grenze)** bzw.
    **rot (darunter)** angezeigt.
-4. **Monatsübersicht (Tab „Monat“):** Rechnet mit dem **letzten Zeitkonto-Stand des
-   Monats** plus allen Tagesplanungen danach (oder nur den Planungen, wenn noch kein
-   Stand erfasst wurde) und zeigt den aktuellen Prozentstand mit Grün/Rot-Vergleich zur
-   selbst festgelegten Grenze.
+
+Die App hat nur zwei Reiter: **Tag** (Zeitkonto + Planung + Prognose) und
+**Einstellungen**.
 
 ## Einstellungen
 
@@ -30,7 +31,7 @@ die Grenze in Prozent, ab der die App grün anzeigt (z. B. 20 %).
 
 - Vanilla JS/HTML/CSS, **kein Build-Prozess** und keine Abhängigkeiten.
 - Installierbar als PWA: Web-App-Manifest, Service Worker (Offline-Nutzung),
-  Foto-/Screenshot-Auswahl aus Kamera oder Galerie.
+  In-App-Kamera (falls verfügbar, sonst System-Kamera) und Galerie-/Screenshot-Auswahl.
 - OCR über [Tesseract.js](https://github.com/naptha/tesseract.js) (WASM, läuft direkt im
   Browser). Beim ersten Erkennungsvorgang werden die Sprachdaten (~2 MB) einmalig aus dem
   Netz geladen und danach vom Service Worker zwischengespeichert.

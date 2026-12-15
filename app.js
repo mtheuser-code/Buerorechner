@@ -4,6 +4,55 @@ const SETTINGS_KEY = 'buerorechner.settings.v1';
 const ENTRIES_KEY = 'buerorechner.entries.v2';
 const ENTRIES_KEY_V1 = 'buerorechner.entries.v1';
 
+/* ---------- Pro / Abo (Stripe) ----------
+ * Sobald der Stripe-Zahlungslink (Payment Link) existiert, einfach zwischen
+ * die Anführungszeichen bei checkoutUrl eintragen, z. B.:
+ *   checkoutUrl: 'https://buy.stripe.com/xxxxxxxx'
+ * In Stripe beim Zahlungslink als Ziel-URL nach der Zahlung die App-Adresse
+ * mit "?pro=1" am Ende angeben – dann schaltet sich die App automatisch frei.
+ */
+const PRO_CONFIG = {
+  checkoutUrl: '',                 // hier kommt der Stripe-Zahlungslink hin
+  priceText: '1,99 € pro Monat, monatlich kündbar',
+  testCode: 'BUERO-PRO-TEST'       // Test-Code zum Freischalten ohne Bezahlung
+};
+const PRO_KEY = 'buerorechner.pro.v1';
+
+function isPro() {
+  try { return localStorage.getItem(PRO_KEY) === '1'; } catch { return false; }
+}
+
+function setPro(active) {
+  try {
+    if (active) localStorage.setItem(PRO_KEY, '1');
+    else localStorage.removeItem(PRO_KEY);
+  } catch { /* egal */ }
+  renderProStatus();
+}
+
+function proActivateFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('pro') !== '1') return false;
+    setPro(true);
+    params.delete('pro');
+    const rest = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (rest ? '?' + rest : ''));
+    return true;
+  } catch { return false; }
+}
+
+function renderProStatus() {
+  if (!els.proStatus) return;
+  const pro = isPro();
+  els.proStatus.textContent = pro
+    ? 'Status: ⭐ Pro aktiv – automatische Foto-Erkennung freigeschaltet.'
+    : `Status: Gratis-Version. Pro (${PRO_CONFIG.priceText}): automatische Foto-Erkennung (OCR).`;
+  els.proStatus.className = pro ? 'hint success' : 'hint';
+  if (els.btnPro) els.btnPro.hidden = pro;
+  if (els.btnProOff) els.btnProOff.hidden = !pro;
+}
+
 const DEFAULT_SETTINGS = {
   wochenstunden: 40,
   arbeitstage: 5,
@@ -380,6 +429,10 @@ function setOcrStatus(text, isError) {
 
 async function recognizePhoto(blob) {
   if (!blob) return;
+  if (!isPro()) {
+    setOcrStatus('🔒 Automatische Foto-Erkennung gibt es in der Pro-Version. Du kannst die Werte von Hand eintragen oder unten in den Einstellungen Pro freischalten.', true);
+    return;
+  }
   setOcrStatus('Foto wird ausgewertet …');
   try {
     const text = await ocrImage(blob, (m) => {
@@ -449,7 +502,12 @@ const els = {
   setVertrag: document.getElementById('set-vertrag'),
   setGrenze: document.getElementById('set-grenze'),
   settingsSaved: document.getElementById('settings-saved'),
-  dataReset: document.getElementById('data-reset')
+  dataReset: document.getElementById('data-reset'),
+  proStatus: document.getElementById('pro-status'),
+  btnPro: document.getElementById('btn-pro'),
+  proCode: document.getElementById('pro-code'),
+  btnProCode: document.getElementById('btn-pro-code'),
+  btnProOff: document.getElementById('btn-pro-off')
 };
 
 /* Fehlt ein Element (z. B. bei gemischten Caches), stirbt die App nicht komplett */
@@ -919,11 +977,45 @@ on(els.dataReset, 'click', () => {
   renderPrognose();
 });
 
+/* ---------- UI: Pro / Abo ---------- */
+
+on(els.btnPro, 'click', () => {
+  if (!PRO_CONFIG.checkoutUrl) {
+    els.proStatus.textContent = 'Der Zahlungslink ist noch nicht eingerichtet. Stripe-Link in app.js bei PRO_CONFIG.checkoutUrl eintragen.';
+    els.proStatus.className = 'hint warn';
+    return;
+  }
+  window.open(PRO_CONFIG.checkoutUrl, '_blank', 'noopener');
+});
+
+on(els.btnProCode, 'click', () => {
+  const code = (els.proCode.value || '').trim();
+  if (code === PRO_CONFIG.testCode) {
+    setPro(true);
+    els.proCode.value = '';
+  } else {
+    els.proStatus.textContent = 'Dieser Code ist leider nicht gültig.';
+    els.proStatus.className = 'hint warn';
+  }
+});
+
+on(els.btnProOff, 'click', () => {
+  if (confirm('Pro wirklich deaktivieren?')) setPro(false);
+});
+
 /* ---------- Init ---------- */
 
 els.entryDate.value = todayISO();
 fillSettingsForm();
 onDateChange();
+renderProStatus();
+if (proActivateFromUrl()) {
+  // Nach der Stripe-Zahlung zurückgeleitet: kurze Erfolgsmeldung
+  setTimeout(() => {
+    els.proStatus.textContent = '⭐ Danke! Pro ist jetzt aktiv – automatische Foto-Erkennung freigeschaltet.';
+    els.proStatus.className = 'hint success';
+  }, 100);
+}
 switchTab('tag');
 
 if ('serviceWorker' in navigator) {

@@ -112,6 +112,19 @@
         <p id="settings-saved" class="hint success" aria-live="polite"></p>
       </form>
 
+      <h3>⭐ Bürorechner Pro (Abo)</h3>
+      <p id="pro-status" class="hint">Status wird geladen …</p>
+      <button type="button" id="btn-pro" class="btn-primary">⭐ Pro freischalten (monatlich kündbar)</button>
+      <div class="field" style="margin-top:12px">
+        <label for="pro-code">Pro-Code eingeben (falls du einen erhalten hast)</label>
+        <div class="pro-code-row">
+          <input type="text" id="pro-code" placeholder="z. B. PRO-XXXX" autocomplete="off">
+          <button type="button" id="btn-pro-code" class="btn-small">Einlösen</button>
+        </div>
+      </div>
+      <button type="button" id="btn-pro-off" class="btn-small" hidden>Pro deaktivieren (Test)</button>
+      <p class="hint">Gratis: Berechnung, Tagesplanung und Prognose. Pro: automatische Foto-Erkennung (OCR). Monatlich kündbar – Kündigung einfach per E-Mail an mich.</p>
+
       <h3>Daten zurücksetzen</h3>
       <button type="button" id="data-reset" class="btn-small danger">Alle Einträge löschen</button>
     </section>

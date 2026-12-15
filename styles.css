@@ -244,3 +244,41 @@ input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 .day-actions .btn-small { padding: 4px 8px; }
 
 .empty { color: var(--muted); font-size: 0.9rem; }
+
+.entry-delete {
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+}
+
+.camera-view {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.camera-view[hidden] { display: none; }
+
+.camera-view video {
+  flex: 1;
+  width: 100%;
+  object-fit: cover;
+  min-height: 0;
+}
+
+.camera-actions {
+  display: flex;
+  gap: 12px;
+  padding: 16px max(16px, env(safe-area-inset-left)) calc(16px + env(safe-area-inset-bottom));
+}
+
+.btn-photo.primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  font-weight: 600;
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buerorechner-v5';
+const CACHE_NAME = 'buerorechner-v6';
 const PRECACHE = [
   './',
   './index.html',
